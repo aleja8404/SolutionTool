@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Listado de Order Items</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.3/css/bootstrap.min.css}" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" />
+    <style>
+        :root {
+            --sidebar-bg: #e77547;
+            --sidebar-text: white;
+            --sidebar-active: rgba(255, 255, 255, 0.2);
+            --content-bg: #f5f7fa; /* Aligned with previous pages */
+            --card-bg: white;
+            --primary-color: #3498db;
+            --success-color: #28a745;
+            --danger-color: #dc3545;
+            --warning-color: #ffc107; /* Added for consistency */
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            min-height: 100vh;
+            background-color: var(--content-bg);
+            overflow-x: hidden;
+        }
+        
+        /* Sidebar Styles */
+        .sidebar {
+            width: 280px; /* Increased from 250px */
+            background-color: var(--sidebar-bg);
+            color: var(--sidebar-text);
+            padding: 20px 0;
+            position: fixed; /* Changed to fixed for toggle */
+            top: 0;
+            left: 0;
+            height: 100vh;
+            overflow-y: auto;
+            flex-shrink: 0;
+            transition: transform 0.3s ease;
+            z-index: 1000;
+        }
+        
+        .sidebar.hidden {
+            transform: translateX(-280px); /* Updated for new width */
+        }
+        
+        .sidebar-header {
+            padding: 0 25px 20px; /* Increased padding */
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .sidebar-header h3 {
+            color: var(--sidebar-text);
+            margin-bottom: 0;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            font-size: 1.25rem;
+        }
+        
+        .sidebar-header h3 i {
+            margin-right: 12px;
+            color: var(--sidebar-active);
+            font-size: 1.2rem;
+        }
+        
+        .sidebar-nav {
+            padding: 20px 0;
+        }
+        
+        .nav-item {
+            margin-bottom: 8px; /* Increased spacing */
+        }
+        
+        .nav-link {
+            color: rgba(255, 255, 255, 0.85);
+            padding: 12px 25px; /* Increased padding */
+            border-radius: 4px;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            font-size: 0.95rem;
+        }
+        
+        .nav-link i {
+            margin-right: 12px;
+            width: 20px;
+            text-align: center;
+            font-size: 1rem;
+        }
+        
+        .nav-link:hover {
+            color: var(--sidebar-text);
+            background-color: rgba(255, 255, 255, 0.15);
+            text-decoration: none;
+        }
+        
+        .nav-link.active {
+            color: var(--sidebar-text);
+            background-color: var(--sidebar-active);
+            font-weight: 600;
+        }
+        
+        .logout-btn {
+            margin-top: auto;
+            padding: 25px; /* Aligned with previous pages */
+        }
+        
+        /* Toolbar Styles */
+        .toolbar {
+            background-color: var(--card-bg);
+            padding: 15px 25px; /* Aligned with previous pages */
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.1);
+            position: sticky;
+            top: 0;
+            z-index: 999;
+            margin-bottom: 30px; /* Aligned with previous pages */
+        }
+        
+        .toolbar .toggle-btn {
+            background: none;
+            border: none;
+            color: var(--primary-color);
+            font-size: 1.5rem;
+            cursor: pointer;
+            margin-right: 15px;
+        }
+        
+        .toolbar .toggle-btn:hover {
+            color: #2980b9;
+        }
+        
+        .toolbar .title {
+            font-size: 1.3rem; /* Aligned with previous pages */
+            font-weight: 600;
+            color: #2c3e50;
+            letter-spacing: 0.5px;
+        }
+        
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            padding: 25px; /* Aligned with previous pages */
+            margin-left: 280px; /* Updated for new sidebar width */
+            transition: margin-left 0.3s ease;
+            overflow-x: auto;
+        }
+        
+        .main-content.full {
+            margin-left: 0;
+        }
+        
+        .card-container {
+            background-color: var(--card-bg);
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+            padding: 25px; /* Reduced padding */
+            margin-bottom: 25px; /* Aligned with previous pages */
+        }
+        
+        h1 {
+            color: #2c3e50;
+            font-weight: 600;
+            font-size: 1.8rem; /* Reduced for balance */
+            margin-bottom: 30px;
+            display: flex;
+            align-items: center;
+        }
+        
+        h1 i {
+            margin-right: 15px;
+            color: var(--primary-color);
+            font-size: 1.4rem; /* Slightly smaller */
+        }
+        
+        /* Table Styles */
+        .table-responsive {
+            overflow-x: auto;
+            border-radius: 8px;
+        }
+        
+        .table {
+            width: 100%;
+            margin-bottom: 0;
+            font-size: 0.95rem;
+        }
+        
+        .table thead th {
+            background-color: #b8d5f1;
+            color: #495057;
+            border-bottom: none;
+            font-weight: 600;
+            padding: 14px 16px; /* Increased padding */
+            vertical-align: middle;
+        }
+        
+        .table th a {
+            color: #495057;
+            text-decoration: none;
+        }
+        
+        .table th a:hover {
+            text-decoration: underline;
+        }
+        
+        .table tbody tr {
+            transition: all 0.2s ease;
+        }
+        
+        .table tbody tr:hover {
+            background-color: rgba(52, 152, 219, 0.05);
+        }
+        
+        .table td {
+            vertical-align: middle;
+            padding: 14px 16px; /* Increased padding */
+            border-top: 1px solid #e9ecef;
+        }
+        
+        /* Button Styles */
+        .btn {
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .btn i {
+            margin-right: 8px;
+        }
+        
+        .btn-primary {
+            background-color: var(--primary-color);
+            border-color: var(--primary-color);
+        }
+        
+        .btn-primary:hover {
+            background-color: #2188d9;
+            border-color: #1d7cc7;
+        }
+        
+        .btn-warning {
+            background-color: var(--warning-color);
+            border-color: var(--warning-color);
+        }
+        
+        .btn-danger {
+            background-color: var(--danger-color);
+            border-color: var(--danger-color);
+        }
+        
+        /* Pagination Styles */
+        .pagination {
+            display: flex;
+            gap: 5px;
+            justify-content: center;
+        }
+        
+        .page-item.active .page-link {
+            background-color: var(--primary-color);
+            border-color: var(--primary-color);
+        }
+        
+        .page-link {
+            color: var(--primary-color);
+            border-radius: 6px;
+        }
+        
+        /* Empty state */
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #6c757d;
+        }
+        
+        /* Page size selector */
+        .page-size-selector {
+            width: 80px;
+            display: inline-block;
+        }
+        
+        /* Responsive Adjustments */
+        @media (max-width: 992px) {
+            .sidebar {
+                transform: translateX(-280px);
+            }
+            
+            .sidebar.active {
+                transform: translateX(0);
+            }
+            
+            .main-content {
+                margin-left: 0;
+            }
+            
+            .main-content.full {
+                margin-left: 0;
+            }
+            
+            .card-container {
+                padding: 20px;
+                overflow-x: auto;
+            }
+            
+            .table {
+                display: block;
+                overflow-x: auto;
+                white-space: nowrap;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .toolbar {
+                padding: 12px 20px;
+                margin-bottom: 20px;
+            }
+            
+            h1 {
+                font-size: 1.5rem;
+            }
+            
+            h1 i {
+                font-size: 1.2rem;
+            }
+            
+            .card-container {
+                padding: 20px 15px;
+            }
+            
+            .btn {
+                padding: 6px 12px;
+                font-size: 0.875rem;
+            }
+            
+            .btn i {
+                margin-right: 4px;
+            }
+            
+            .table td, .table th {
+                padding: 10px 12px; /* Adjusted for smaller screens */
+            }
+        }
+        
+        @media (max-width: 576px) {
+            .main-content {
+                padding: 15px;
+            }
+            
+            .toolbar {
+                padding: 10px 15px;
+                margin-bottom: 15px;
+            }
+            
+            h1 {
+                font-size: 1.3rem;
+            }
+            
+            h1 i {
+                font-size: 1rem;
+            }
+            
+            .card-container {
+                padding: 15px;
+            }
+            
+            .d-flex.gap-2 {
+                flex-direction: column;
+                gap: 5px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <h3><i class="fas fa-tools"></i>Administrador</h3>
+        </div>
+        <nav class="sidebar-nav">
+            <ul class="nav flex-column">
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/admin/dashboard}">
+                        <i class="fas fa-tachometer-alt"></i>
+                        <span>Dashboard</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/clientes}">
+                        <i class="fas fa-users"></i>
+                        <span>Clientes</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/usuarios}">
+                        <i class="fas fa-user-cog"></i>
+                        <span>Usuarios</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link active" th:href="@{/order-items}">
+                        <i class="fas fa-shopping-cart"></i>
+                        <span>Órdenes</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/categorias}">
+                        <i class="fas fa-tags"></i>
+                        <span>Categorías</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/productos}">
+                        <i class="fas fa-box-open"></i>
+                        <span>Productos</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/ventas}">
+                        <i class="fas fa-chart-line"></i>
+                        <span>Ventas</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/compras}">
+                        <i class="fas fa-shopping-basket"></i>
+                        <span>Compras</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/proveedores}">
+                        <i class="fas fa-truck"></i>
+                        <span>Proveedores</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/vendedores}">
+                        <i class="fas fa-user-tie"></i>
+                        <span>Vendedores</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/vendedor-producto}">
+                        <i class="fas fa-link"></i>
+                        <span>Vendedor Artículo</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/clasificacion}">
+                        <i class="fas fa-star"></i>
+                        <span>Predicción</span>
+                    </a>
+                </li>
+            </ul>
+        </nav>
+        <div class="logout-btn">
+            <a class="btn btn-outline-light btn-sm w-100" th:href="@{/logout}">
+                <i class="fas fa-sign-out-alt"></i>
+                <span>Cerrar Sesión</span>
+            </a>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content" id="main-content">
+        <div class="toolbar">
+            <button class="toggle-btn" id="toggle-sidebar">
+                <i class="fas fa-bars"></i>
+            </button>
+            <span class="title">Listado de Order Items</span>
+        </div>
+        
+        <div class="card-container">
+            <h1><i class="fas fa-shopping-cart"></i> Listado de Order Items</h1>
+            
+            <div class="mb-4">
+                <a th:href="@{/order-items/nuevo}" class="btn btn-primary">
+                    <i class="fas fa-plus"></i> Nuevo Order Item
+                </a>
+            </div>
+            
+            <div th:if="${orderItemsPage.content.isEmpty()}" class="empty-state">
+                <i class="fas fa-shopping-cart fa-3x mb-3"></i>
+                <p>No hay Order Items registrados.</p>
+            </div>
+            
+            <div th:unless="${orderItemsPage.content.isEmpty()}">
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>
+                                    <a th:href="@{/order-items(page=${orderItemsPage.number}, size=${orderItemsPage.size}, sortBy='idPedidoArticulo', direction=${direction == 'ASC' ? 'DESC' : 'ASC'})}">ID</a>
+                                </th>
+                                <th>Venta</th>
+                                <th>Producto</th>
+                                <th>
+                                    <a th:href="@{/order-items(page=${orderItemsPage.number}, size=${orderItemsPage.size}, sortBy='cantidad', direction=${direction == 'ASC' ? 'DESC' : 'ASC'})}">Cantidad</a>
+                                </th>
+                                <th>
+                                    <a th:href="@{/order-items(page=${orderItemsPage.number}, size=${orderItemsPage.size}, sortBy='precio', direction=${direction == 'ASC' ? 'DESC' : 'ASC'})}">Precio</a>
+                                </th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="orderItem : ${orderItemsPage.content}">
+                                <td th:text="${orderItem.idPedidoArticulo}">1</td>
+                                <td th:text="${orderItem.venta?.idVenta != null} ? ${'Venta #' + orderItem.venta.idVenta} : 'N/A'">Venta</td>
+                                <td th:text="${orderItem.producto?.nombre} ?: 'N/A'">Producto</td>
+                                <td th:text="${orderItem.cantidad} ?: '0'">0</td>
+                                <td th:text="${orderItem.precio} ?: '0.00'">0.00</td>
+                                <td>
+                                    <div class="d-flex gap-2">
+                                        <a th:href="@{|/order-items/editar/${orderItem.idPedidoArticulo}|}" class="btn btn-sm btn-warning">
+                                            <i class="fas fa-edit"></i>
+                                        </a>
+                                        <a th:href="@{|/order-items/eliminar/${orderItem.idPedidoArticulo}|}" class="btn btn-sm btn-danger" 
+                                           onclick="return confirm('¿Está seguro de eliminar este Order Item?');">
+                                            <i class="fas fa-trash"></i>
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Paginación -->
+                <div th:if="${orderItemsPage.totalPages > 1}" class="d-flex justify-content-between align-items-center mt-4">
+                    <small class="text-muted">
+                        Mostrando página [[${orderItemsPage.number + 1}]] de [[${orderItemsPage.totalPages}]]
+                    </small>
+                    
+                    <nav aria-label="Page navigation">
+                        <ul class="pagination">
+                            <li class="page-item" th:classappend="${orderItemsPage.first} ? 'disabled'">
+                                <a class="page-link" th:href="@{/order-items(page=0, size=${orderItemsPage.size}, sortBy=${sortBy}, direction=${direction})}">
+                                    <i class="fas fa-angle-double-left"></i>
+                                </a>
+                            </li>
+                            <li class="page-item" th:classappend="${!orderItemsPage.hasPrevious()} ? 'disabled'">
+                                <a class="page-link" th:href="@{/order-items(page=${orderItemsPage.number - 1}, size=${orderItemsPage.size}, sortBy=${sortBy}, direction=${direction})}">
+                                    <i class="fas fa-angle-left"></i>
+                                </a>
+                            </li>
+                            <li class="page-item" th:each="i : ${#numbers.sequence(orderItemsPage.number - 2 > 0 ? orderItemsPage.number - 2 : 0, orderItemsPage.number + 2 < orderItemsPage.totalPages ? orderItemsPage.number + 2 : orderItemsPage.totalPages - 1)}"
+                                th:classappend="${i == orderItemsPage.number} ? 'active'">
+                                <a class="page-link" th:href="@{/order-items(page=${i}, size=${orderItemsPage.size}, sortBy=${sortBy}, direction=${direction})}" 
+                                   th:text="${i + 1}">1</a>
+                            </li>
+                            <li class="page-item" th:classappend="${!orderItemsPage.hasNext()} ? 'disabled'">
+                                <a class="page-link" th:href="@{/order-items(page=${orderItemsPage.number + 1}, size=${orderItemsPage.size}, sortBy=${sortBy}, direction=${direction})}">
+                                    <i class="fas fa-angle-right"></i>
+                                </a>
+                            </li>
+                            <li class="page-item" th:classappend="${orderItemsPage.last} ? 'disabled'">
+                                <a class="page-link" th:href="@{/order-items(page=${orderItemsPage.totalPages - 1}, size=${orderItemsPage.size}, sortBy=${sortBy}, direction=${direction})}">
+                                    <i class="fas fa-angle-double-right"></i>
+                                </a>
+                            </li>
+                        </ul>
+                    </nav>
+                    
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="text-muted">Mostrar:</span>
+                        <select class="form-select form-select-sm page-size-selector" onchange="location = this.value;">
+                            <option th:each="size : ${pageSizes}"
+                                    th:value="@{/order-items(page=0, size=${size}, sortBy=${sortBy}, direction=${direction})}"
+                                    th:text="${size}"
+                                    th:selected="${orderItemsPage.size == size}">
+                            </option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script th:src="@{/webjars/jquery/3.6.0/jquery.min.js}"></script>
+    <script th:src="@{/webjars/bootstrap/5.3.3/js/bootstrap.bundle.min.js}"></script>
+    <script>
+        $(document).ready(function() {
+            // Sidebar toggle functionality
+            const sidebar = $('#sidebar');
+            const mainContent = $('#main-content');
+            const toggleBtn = $('#toggle-sidebar');
+            
+            toggleBtn.on('click', function() {
+                sidebar.toggleClass('active hidden');
+                mainContent.toggleClass('full');
+                if (sidebar.hasClass('active')) {
+                    toggleBtn.html('<i class="fasKevin: fas fa-times"></i>');
+                } else {
+                    toggleBtn.html('<i class="fas fa-bars"></i>');
+                }
+            });
+
+            // Close sidebar when clicking outside on mobile
+            $(document).on('click', function(event) {
+                if ($(window).width() < 992 && sidebar.hasClass('active') && !sidebar.is(event.target) && sidebar.has(event.target).length === 0 && !toggleBtn.is(event.target) && toggleBtn.has(event.target).length === 0) {
+                    sidebar.removeClass('active').addClass('hidden');
+                    mainContent.addClass('full');
+                    toggleBtn.html('<i class="fas fa-bars"></i>');
+                }
+            });
+
+            // Resaltar el enlace activo
+            const currentPath = '/order-items';
+            $('.nav-link').each(function() {
+                if ($(this).attr('href') === currentPath) {
+                    $(this).addClass('active');
+                } else {
+                    $(this).removeClass('active');
+                }
+            });
+        });
+    </script>
+</body>
+</html>
